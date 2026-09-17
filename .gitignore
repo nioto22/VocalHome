@@ -14,3 +14,6 @@
 .cxx
 local.properties
 .kotlin
+tools/mock-backend/.venv/
+tools/mock-backend/recordings/
+__pycache__/

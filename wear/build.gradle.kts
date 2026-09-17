@@ -1,6 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Backend defaults can be overridden without committing them (the token is a secret):
+// `vocalhome.wsUrl` / `vocalhome.wsToken` in local.properties, or -P on the command line.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
+fun backendSetting(key: String, default: String): String {
+    val value = (findProperty(key) as String?) ?: localProperties.getProperty(key) ?: default
+    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
 android {
@@ -19,8 +32,10 @@ android {
         versionName = "1.0"
 
         // Default backend endpoint; overridable at runtime from the watch settings screen.
-        buildConfigField("String", "DEFAULT_WS_URL", "\"ws://10.0.2.2:8080/ws/audio\"")
-        buildConfigField("String", "DEFAULT_WS_TOKEN", "\"\"")
+        // 127.0.0.1 reaches a backend on the dev machine through `adb reverse tcp:8080 tcp:8080`,
+        // on an emulator as well as on a real watch.
+        buildConfigField("String", "DEFAULT_WS_URL", backendSetting("vocalhome.wsUrl", "ws://127.0.0.1:8080/ws/audio"))
+        buildConfigField("String", "DEFAULT_WS_TOKEN", backendSetting("vocalhome.wsToken", ""))
     }
 
     buildTypes {
